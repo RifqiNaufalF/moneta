@@ -1,0 +1,5 @@
+project_id = "moneta"
+[functions.email-ingest]
+# Resend uses Svix signatures, not a Supabase user JWT. The function itself
+# verifies signatures before reading or writing any user data.
+verify_jwt = false

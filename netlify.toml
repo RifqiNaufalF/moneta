@@ -1,0 +1,6 @@
+[build]
+  command = "pnpm build:static"
+  publish = "out"
+[build.environment]
+  NODE_VERSION = "22"
+  PNPM_VERSION = "11.25.0"

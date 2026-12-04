@@ -1,0 +1,10 @@
+minimumReleaseAge: 10080
+trustLockfile: false
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+  workerd: true
+  fsevents: true
+overrides:
+  miniflare>sharp: 0.35.4
