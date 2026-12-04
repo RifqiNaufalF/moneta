@@ -188,13 +188,16 @@ function Empty({
     </div>
   );
 }
-function Logo() {
+function Logo({ showDemo = false }: { showDemo?: boolean }) {
   return (
-    <span className="logo">
+    <span className={`logo${showDemo ? " logo--with-demo" : ""}`}>
       <span className="logo-mark">m</span>
+
       <span>
         moneta<span className="logo-dot">.</span>
       </span>
+
+      {showDemo && <span className="demo-chip">Demo</span>}
     </span>
   );
 }
@@ -1031,7 +1034,7 @@ export default function Moneta() {
         <Toaster />
         <div className="auth-shell">
           <div className="auth-brand">
-            <Logo />
+            <Logo showDemo />
             <span className="auth-kicker">A LITTLE MORE CLARITY.</span>
             <h1>
               Your money.
@@ -1153,7 +1156,7 @@ export default function Moneta() {
       <Toaster position="top-center" />
       <Sidebar className="moneta-sidebar" collapsible="none">
         <SidebarHeader>
-          <Logo />
+          <Logo showDemo />
         </SidebarHeader>
         <SidebarContent>
           <div className="nav-caption">WORKSPACE</div>
@@ -1221,6 +1224,9 @@ export default function Moneta() {
       </Sidebar>
       <main className="workspace">
         <header className="topbar">
+          <div className="mobile-brand">
+            <Logo showDemo />
+          </div>
           <div className="breadcrumb">
             My workspace <span>/</span> <strong>{page}</strong>
           </div>

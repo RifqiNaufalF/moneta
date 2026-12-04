@@ -1976,3 +1976,59 @@ strong {
     scroll-behavior: auto !important;
   }
 }
+.demo-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  padding: 4px 8px;
+  border-radius: 999px;
+
+  background: #e3f54c;
+  color: #1c2013;
+
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+
+/* Supaya logo + badge tetap muat di sidebar. */
+.moneta-sidebar .logo--with-demo {
+  font-size: 1.2rem;
+  gap: 6px;
+}
+
+.moneta-sidebar .logo--with-demo .logo-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  font-size: 1.25rem;
+}
+.mobile-brand {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .mobile-brand {
+    display: inline-flex;
+  }
+
+  .topbar .breadcrumb {
+    display: none;
+  }
+
+  .mobile-brand .logo {
+    font-size: 1.2rem;
+    gap: 6px;
+  }
+
+  .mobile-brand .logo-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    font-size: 1.25rem;
+  }
+}
