@@ -149,7 +149,7 @@ test("demo wallet, expense, goal, receipt review, theme, and sign-out flows", as
           );
       });
     await click(find("Explore demo"));
-    assert.match(document.body.textContent, /Hey Naufal/);
+    assert.match(document.body.textContent, /Selamat (pagi|siang|sore|malam), Naufal/);
     await click(find("Wallets"));
     await click(find("Add wallet"));
     input("name", "Test wallet");
@@ -158,7 +158,7 @@ test("demo wallet, expense, goal, receipt review, theme, and sign-out flows", as
     assert.match(document.body.textContent, /Test wallet/);
     await click(find("Transactions"));
     await click(find("Add transaction"));
-    input("amount", "10000");
+    input("amount", "10,000.00");
     input("merchant", "Test purchase");
     await submit();
     assert.match(document.body.textContent, /Test purchase/);

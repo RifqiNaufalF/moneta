@@ -30,6 +30,10 @@ test("database ownership, transfers, receipt idempotency, and goal constraints",
       [alice],
     )
   ).rows[0].id;
+  await db.exec(await readFile(new URL("../supabase/migrations/202612050001_wallet_style.sql", import.meta.url), "utf8"));
+  assert.equal((await db.query("select opening_balance from public.wallets where id=$1",[aliceWallet])).rows[0].opening_balance.toString(),"1000");
+  await db.query("update public.wallets set icon='savings',color='#34D399' where id=$1",[aliceWallet]);
+  await assert.rejects(db.query("update public.wallets set icon='unknown' where id=$1",[aliceWallet]));
   const secondWallet = (
     await db.query(
       `insert into public.wallets(user_id,name,kind) values($1,'Cash','Cash') returning id`,

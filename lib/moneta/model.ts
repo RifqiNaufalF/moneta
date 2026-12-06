@@ -3,6 +3,7 @@ export type Wallet = {
   user_id?: string;
   name: string;
   kind: string;
+  icon?: string | null;
   opening_balance: number;
   color: string;
 };

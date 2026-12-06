@@ -1,5 +1,15 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  WalletStyle,
+  Greeting,
+  AccountMenu,
+  AmountInput,
+  CalendarField,
+  walletIcons,
+  fallbackIcon,
+} from "@/components/moneta-controls";
+import { parseInputAmount } from "@/lib/moneta/amount-input";
 import type { User } from "@supabase/supabase-js";
 import {
   LayoutDashboard,
@@ -259,7 +269,11 @@ export default function Moneta() {
   }, [theme]);
   useEffect(() => {
     setOnline(navigator.onLine);
-    const fn = () => setOnline(navigator.onLine);
+    const fn = () => {
+      setOnline(navigator.onLine);
+      if (!navigator.onLine)
+        toast.warning("Offline. Reconnect to save changes.");
+    };
     window.addEventListener("online", fn);
     window.addEventListener("offline", fn);
     if ("serviceWorker" in navigator)
@@ -468,7 +482,7 @@ export default function Moneta() {
             const row = {
               wallet_id: wallet,
               kind,
-              amount: positiveAmount(f.get("amount")),
+              amount: positiveAmount(String(parseInputAmount(f.get("amount")))),
               category: String(f.get("category") || "Other"),
               merchant: String(f.get("merchant")).trim(),
               note: String(f.get("note") || "").trim(),
@@ -519,13 +533,14 @@ export default function Moneta() {
               );
             }
           } else if (modal.type === "wallet") {
-            const raw = Number(f.get("opening_balance"));
+            const raw = parseInputAmount(f.get("opening_balance") || "0");
             if (!Number.isSafeInteger(raw) || Math.abs(raw) > 9e12)
               throw new Error("Enter a valid whole rupiah opening balance.");
             const row = {
               name: String(f.get("name")).trim(),
               kind: String(f.get("wallet_kind")),
               opening_balance: raw,
+              icon: String(f.get("icon")),
               color: String(f.get("color")),
             };
             if (demo)
@@ -544,7 +559,9 @@ export default function Moneta() {
           } else if (modal.type === "goal") {
             const row = {
               name: String(f.get("name")).trim(),
-              target_amount: positiveAmount(f.get("target_amount")),
+              target_amount: positiveAmount(
+                String(parseInputAmount(f.get("target_amount"))),
+              ),
               target_date: String(f.get("target_date")) || null,
               color: String(f.get("color")),
             };
@@ -569,7 +586,9 @@ export default function Moneta() {
                 supabase!.from("goals").insert({ ...row, user_id: user!.id }),
               );
           } else if (modal.type === "contribute") {
-            const amount = positiveAmount(f.get("amount"));
+            const amount = positiveAmount(
+              String(parseInputAmount(f.get("amount"))),
+            );
             if (
               amount + Number(modal.item.saved_amount) >
               Number(modal.item.target_amount)
@@ -594,7 +613,9 @@ export default function Moneta() {
           } else if (modal.type === "transfer") {
             const from = String(f.get("from_wallet")),
               to = String(f.get("to_wallet")),
-              amount = positiveAmount(f.get("amount")),
+              amount = positiveAmount(
+                String(parseInputAmount(f.get("amount"))),
+              ),
               date = String(f.get("occurred_on"));
             if (from === to) throw new Error("Choose two different wallets.");
             if (
@@ -831,7 +852,8 @@ export default function Moneta() {
   function changeMonth(step: number) {
     const [y, m] = month.split("-").map(Number);
     const date = new Date(Date.UTC(y, m - 1 + step, 1));
-    setMonth(date.toISOString().slice(0, 7));
+    if (date.getUTCFullYear() >= 1900 && date.getUTCFullYear() <= 2100)
+      setMonth(date.toISOString().slice(0, 7));
   }
   const walletOptions = data.wallets.map((w) => ({
     value: w.id,
@@ -906,6 +928,9 @@ export default function Moneta() {
     );
   }
   function WalletCard({ wallet }: { wallet: Wallet }) {
+    const Icon =
+      walletIcons[wallet.icon as keyof typeof walletIcons] ||
+      walletIcons[fallbackIcon(wallet.kind)];
     return (
       <article
         className="wallet-card"
@@ -913,11 +938,7 @@ export default function Moneta() {
       >
         <div className="wallet-top">
           <span className="wallet-symbol">
-            {wallet.kind === "Cash" ? (
-              <Banknote size={22} />
-            ) : (
-              <CreditCard size={22} />
-            )}
+            <Icon size={22} />
           </span>
           <span>{wallet.kind}</span>
           <div className="row-actions">
@@ -953,9 +974,7 @@ export default function Moneta() {
   function GoalCard({ goal }: { goal: Goal }) {
     const percent = Math.min(
       100,
-      Math.round(
-        (Number(goal.saved_amount) / Number(goal.target_amount)) * 100,
-      ),
+      (Number(goal.saved_amount) / Number(goal.target_amount)) * 100,
     );
     return (
       <article className="goal-card">
@@ -975,7 +994,9 @@ export default function Moneta() {
                 : "One step at a time"}
             </span>
           </div>
-          <strong style={{ color: goal.color }}>{percent}%</strong>
+          <strong style={{ color: goal.color }}>
+            {percent > 0 && percent < 1 ? "<1" : Math.floor(percent)}%
+          </strong>
         </div>
         <div className="goal-amount">
           <strong>{money(Number(goal.saved_amount))}</strong>
@@ -985,7 +1006,6 @@ export default function Moneta() {
           value={percent}
           aria-label={goal.name + " progress"}
           className="goal-progress"
-          style={{ "--primary": goal.color } as React.CSSProperties}
         />
         <div className="goal-footer">
           <button
@@ -1035,7 +1055,6 @@ export default function Moneta() {
         <div className="auth-shell">
           <div className="auth-brand">
             <Logo showDemo />
-            <span className="auth-kicker">A LITTLE MORE CLARITY.</span>
             <h1>
               Your money.
               <br />
@@ -1259,7 +1278,12 @@ export default function Moneta() {
             >
               {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
             </button>
-            <span className="avatar">{display.slice(0, 1).toUpperCase()}</span>
+            <AccountMenu
+              name={display}
+              email={demo ? "demo@moneta.example" : user?.email || ""}
+              settings={() => setPage("Settings")}
+              logout={() => void signout()}
+            />
           </div>
         </header>
         <div className="page-content">
@@ -1289,19 +1313,14 @@ export default function Moneta() {
           )}
           <div className="page-heading">
             <div>
-              <p className="eyebrow">
-                {page === "Overview"
-                  ? "YOUR MONEY, IN FOCUS"
-                  : page === "Goals"
-                    ? "MAKE ROOM FOR WHAT MATTERS"
-                    : "PERSONAL FINANCE"}
-              </p>
               <h1>
-                {page === "Overview"
-                  ? `Hey ${display},`
-                  : page === "Email inbox"
-                    ? "Receipt inbox"
-                    : page}
+                {page === "Overview" ? (
+                  <Greeting name={display} />
+                ) : page === "Email inbox" ? (
+                  "Receipt inbox"
+                ) : (
+                  page
+                )}
               </h1>
               <p className="page-subtitle">
                 {page === "Overview"
@@ -1327,18 +1346,10 @@ export default function Moneta() {
                   >
                     <ChevronLeft size={16} />
                   </button>
-                  <label className="sr-only" htmlFor="month">
-                    Reporting month
-                  </label>
-                  <input
-                    id="month"
-                    type="month"
-                    min="1900-01"
-                    max="2100-12"
-                    value={month}
-                    onChange={(e) => {
-                      if (e.target.value) setMonth(e.target.value);
-                    }}
+                  <CalendarField
+                    name="month"
+                    initial={month}
+                    onMonth={setMonth}
                   />
                   <button
                     className="icon-button"
@@ -2131,20 +2142,13 @@ export default function Moneta() {
                     }
                   />
                   <label className="field">
-                    Amount (IDR)
-                    <input
+                    Amount
+                    <AmountInput
                       name="amount"
-                      type="number"
-                      inputMode="numeric"
-                      min="1"
-                      step="1"
-                      max="9000000000000"
-                      defaultValue={
+                      initial={
                         modal.item?.amount || modal.receipt?.amount || ""
                       }
-                      required
                       autoFocus
-                      placeholder="e.g. 45000"
                     />
                   </label>
                   <label className="field">
@@ -2195,17 +2199,13 @@ export default function Moneta() {
                   )}
                   <label className="field">
                     Date
-                    <input
+                    <CalendarField
                       name="occurred_on"
-                      type="date"
-                      min="1900-01-01"
-                      max="2100-12-31"
-                      defaultValue={
+                      initial={
                         modal.item?.occurred_on ||
                         modal.receipt?.occurred_on ||
                         today()
                       }
-                      required
                     />
                   </label>
                   <label className="field">
@@ -2242,32 +2242,24 @@ export default function Moneta() {
                     }))}
                   />
                   <label className="field">
-                    Opening balance (IDR)
-                    <input
+                    Opening balance
+                    <AmountInput
                       name="opening_balance"
-                      type="number"
-                      step="1"
-                      inputMode="numeric"
-                      min="-9000000000000"
-                      max="9000000000000"
-                      defaultValue={modal.item?.opening_balance ?? 0}
-                      required
+                      initial={modal.item?.opening_balance ?? 0}
                     />
                   </label>
                   <p className="muted">
                     Balance before any transactions you enter in Moneta.
                   </p>
-                  <Picker
-                    name="color"
-                    label="Wallet accent"
-                    defaultValue={
+                  <WalletStyle
+                    icon={
+                      modal.item?.icon ||
+                      fallbackIcon(modal.item?.kind || "Bank")
+                    }
+                    color={
                       modal.item?.color ||
                       colors[data.wallets.length % colors.length]
                     }
-                    options={colors.map((value, i) => ({
-                      value,
-                      label: ["Moneta yellow", "Pink", "Cyan", "Lilac"][i],
-                    }))}
                   />
                 </>
               )}
@@ -2285,26 +2277,17 @@ export default function Moneta() {
                     />
                   </label>
                   <label className="field">
-                    Target amount (IDR)
-                    <input
+                    Target amount
+                    <AmountInput
                       name="target_amount"
-                      type="number"
-                      step="1"
-                      min="1"
-                      max="9000000000000"
-                      inputMode="numeric"
-                      defaultValue={modal.item?.target_amount}
-                      required
+                      initial={modal.item?.target_amount}
                     />
                   </label>
                   <label className="field">
                     Target date (optional)
-                    <input
+                    <CalendarField
                       name="target_date"
-                      type="date"
-                      min="1900-01-01"
-                      max="2100-12-31"
-                      defaultValue={modal.item?.target_date || ""}
+                      initial={modal.item?.target_date || ""}
                     />
                   </label>
                   <Picker
@@ -2331,20 +2314,8 @@ export default function Moneta() {
                     </span>
                   </div>
                   <label className="field">
-                    Amount saved (IDR)
-                    <input
-                      name="amount"
-                      type="number"
-                      step="1"
-                      min="1"
-                      max={
-                        Number(modal.item.target_amount) -
-                        Number(modal.item.saved_amount)
-                      }
-                      inputMode="numeric"
-                      required
-                      autoFocus
-                    />
+                    Amount saved
+                    <AmountInput name="amount" autoFocus />
                   </label>
                 </>
               )}
@@ -2363,28 +2334,12 @@ export default function Moneta() {
                     options={walletOptions}
                   />
                   <label className="field">
-                    Amount (IDR)
-                    <input
-                      name="amount"
-                      type="number"
-                      step="1"
-                      min="1"
-                      max="9000000000000"
-                      inputMode="numeric"
-                      required
-                      autoFocus
-                    />
+                    Amount
+                    <AmountInput name="amount" autoFocus />
                   </label>
                   <label className="field">
                     Date
-                    <input
-                      name="occurred_on"
-                      type="date"
-                      min="1900-01-01"
-                      max="2100-12-31"
-                      required
-                      defaultValue={today()}
-                    />
+                    <CalendarField name="occurred_on" initial={today()} />
                   </label>
                 </>
               )}
